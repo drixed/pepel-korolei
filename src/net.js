@@ -145,7 +145,7 @@ function gone(id) {
   const p = NET.all.get(id); if (!p) return; p.drop(); NET.all.delete(id); live(); G.ui.toast(esc(p.name) + ' вне отряда', 'Связь закрыта'); G.ui.party(); if (id !== NET.hostId || NET.host) return;
   if (NET.kind === 'rtc') return cb.fail('Лидер вышел. Дальше вы играете один'); NET.hostId = [NET.id, ...NET.all.keys()].sort()[0]; if (NET.hostId === NET.id) { takeOver(); G.ui.toast('Теперь отряд ведёте вы', '', 'gold'); }
 }
-NET.leave = (quiet) => { if (!NET.on) return; if (!NET.host) takeOver(); NET.on = NET.host = false; NET.joined = 0; try { NET.tr.close(); } catch { /* уже закрыто */ } NET.tr = null; for (const p of NET.all.values()) p.drop(); NET.all.clear(); G.peers = []; inbox.length = spQ.length = 0; NET.code = ''; if (!quiet) G.ui.toast('Вы вышли из отряда', 'Дальше вы идёте один'); G.ui.party(); };
+NET.leave = (quiet) => { if (!NET.on) return; if (!NET.host) takeOver(); NET.on = NET.host = false; NET.joined = 0; try { NET.tr.close(); } catch { /* уже закрыто */ } NET.tr = null; for (const p of NET.all.values()) p.drop(); NET.all.clear(); G.peers = []; inbox.length = spQ.length = 0; NET.code = ''; NET.hash(1); if (!quiet) G.ui.toast('Вы вышли из отряда', 'Дальше вы идёте один'); G.ui.party(); };
 const begin = (tr, id, host, kind) => { Object.assign(NET, { tr, id, host, hostId: host ? id : 0, on: true, kind, joined: host ? 1 : 0 }); NET.wc = host ? NET.wc + 1 : -1; inbox.length = spQ.length = 0; G.ui.party(); };
 
 // удары врагов хозяин показывает остальным
@@ -168,28 +168,57 @@ async function roomTr(code) {
 }
 const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[(Math.random() * 31) | 0]).join('');
 const noDay = () => { if (G.daily) throw Error('Сначала закончите испытание дня: оно рассчитано на одного'); };
-NET.create = async () => { noDay(); const c = newCode(), tr = await roomTr(c); begin(tr, tr.id, true, 'room'); NET.code = c; G.ui.party(); };
-NET.joinCode = async (c) => { noDay(); c = String(c).trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) throw Error('Код состоит из 5 букв и цифр'); const tr = await roomTr(c); for (let i = 0; i < 50 && !tr.others(); i++) await wait(100); if (!tr.others()) { tr.close(); throw Error('Отряд с таким кодом не найден'); } begin(tr, tr.id, false, 'room'); NET.code = c; cb.open(); };
+NET.createRoom = async () => { noDay(); const c = newCode(), tr = await roomTr(c); begin(tr, tr.id, true, 'room'); NET.code = c; G.ui.party(); };
+NET.joinCode = async (s) => { noDay(); const c = String(s).trim().toUpperCase().match(/([A-Z0-9]+)\/?$/)?.[1] || ''; if (c.length === 6) return joinLink(c); if (c.length !== 5) throw Error('Вставьте ссылку друга или его код целиком'); if (!(await NET.lobby())) throw Error('Это код со страницы Claude. Откройте игру там же, где друг'); const tr = await roomTr(c); for (let i = 0; i < 50 && !tr.others(); i++) await wait(100); if (!tr.others()) { tr.close(); throw Error('Отряд с таким кодом не найден'); } begin(tr, tr.id, false, 'room'); NET.code = c; cb.open(); };
 
-/* ── связь 2: браузеры напрямую (WebRTC). Приглашение и ответ пересылают в мессенджере ── */
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+/* ── связь 2: браузеры напрямую (WebRTC). Находят друг друга по короткой ссылке, а запасной путь пересылает коды вручную ── */
+const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 const zip = async (s, un) => new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(un ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw'))).arrayBuffer());
 const toCode = async (t, sdp) => { let b = ''; for (const c of await zip(sdp)) b += String.fromCharCode(c); return `PEPEL-${t}-` + btoa(b).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, ''); };
 const fromCode = async (t, s) => { const m = String(s).replace(/\s+/g, '').match(/PEPEL-([AB])-([\w-]+)/); if (!m) throw Error('Это не похоже на код игры. Скопируйте его целиком'); if (m[1] !== t) throw Error(t === 'A' ? 'Это ответ, а здесь нужно приглашение лидера' : 'Это приглашение, а здесь нужен ответ друга'); try { const u = Uint8Array.from(atob(m[2].replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)); return new TextDecoder().decode(await zip(u, 1)); } catch { throw Error('Код повреждён. Скопируйте его целиком'); } };
 const gather = (pc) => new Promise((r) => { if (pc.iceGatheringState === 'complete') return r(); setTimeout(r, 3500); pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r()); });
 function rtcTr(host) {
   const L = new Map(), self = 'p' + Math.random().toString(36).slice(2, 10), tx = (c, ch, s) => { if (ch.readyState === 'open' && (c !== 's' || ch.bufferedAmount < 60000)) ch.send(s); };
-  const tr = { id: self, lim: 6000, pend: null, emit(m) { const s = JSON.stringify([self, m]), q = host && m[2] ? L.get(m[2]) : null; if (q) tx('m', q.m, s); else if (!(host && m[2])) for (const o of L.values()) tx('m', o.m, s); }, state(o) { const s = JSON.stringify([self, o]); for (const q of L.values()) tx('s', q.s, s); }, close() { for (const q of L.values()) { q.end = 1; q.pc.close(); } L.clear(); if (tr.pend) { tr.pend.end = 1; tr.pend.pc.close(); tr.pend = null; } } };
+  const tr = { id: self, lim: 6000, pend: null, emit(m) { const s = JSON.stringify([self, m]), q = host && m[2] ? L.get(m[2]) : null; if (q) tx('m', q.m, s); else if (!(host && m[2])) for (const o of L.values()) tx('m', o.m, s); }, state(o) { const s = JSON.stringify([self, o]); for (const q of L.values()) tx('s', q.s, s); }, close() { for (const q of L.values()) { q.end = 1; q.pc.close(); } L.clear(); tr.hang?.(); if (tr.pend) { tr.pend.end = 1; tr.pend.pc.close(); tr.pend = null; } } };
   const wire = (o) => { // у каждого гостя свой канал с лидером, лидер пересылает сообщения остальным
     const got = (k) => (e) => { let d; try { d = JSON.parse(e.data); } catch { return; } if (!Array.isArray(d)) return; if (host) { if (!o.id) { if (k !== 'm' || !/^p\w{4,10}$/.test(d[0]) || L.has(d[0])) return; o.id = d[0]; L.set(o.id, o); if (tr.pend === o) tr.pend = null; G.ui.party(); } if (d[0] !== o.id) return; const to = k === 'm' ? d[1]?.[2] : 0; for (const q of L.values()) if (q !== o && (!to || to === q.id)) tx(k, q[k], e.data); if (to && to !== self) return; } if (k === 'm') cb.msg(d[0], d[1]); else cb.state(d[0], d[1]); };
-    o.m.onmessage = got('m'); o.s.onmessage = got('s'); const end = () => { if (o.end) return; o.end = 1; if (!host) return cb.fail('Лидер вышел или пропала связь'); if (o.id && L.delete(o.id)) { cb.gone(o.id); tr.emit(['bye', o.id]); } }; o.m.onclose = end; o.pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(o.pc.connectionState)) end(); };
-    if (!host) { const up = () => { if (!L.size) { L.set('h', o); cb.open(); } }; o.m.onopen = up; if (o.m.readyState === 'open') up(); }
+    o.m.onmessage = got('m'); o.s.onmessage = got('s'); const end = () => { if (o.end) return; o.end = 1; if (o.fail) return o.fail(); if (!host) return cb.fail('Лидер вышел или пропала связь'); if (o.id && L.delete(o.id)) { cb.gone(o.id); tr.emit(['bye', o.id]); } }; o.m.onclose = end; o.pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(o.pc.connectionState)) end(); };
+    if (!host) { const up = () => { if (!L.size) { L.set('h', o); if (o.ready) o.ready(); else cb.open(); } }; o.m.onopen = up; if (o.m.readyState === 'open') up(); }
   };
   tr.invite = async () => { if (tr.pend) { tr.pend.end = 1; tr.pend.pc.close(); } const pc = new RTCPeerConnection(ICE), o = { pc, m: pc.createDataChannel('m'), s: pc.createDataChannel('s', { ordered: false, maxRetransmits: 0 }) }; wire(o); await pc.setLocalDescription(await pc.createOffer()); await gather(pc); tr.pend = o; return toCode('A', pc.localDescription.sdp); };
   tr.accept = async (code) => { if (!tr.pend) throw Error('Сначала создайте приглашение'); await tr.pend.pc.setRemoteDescription({ type: 'answer', sdp: await fromCode('B', code) }); };
   tr.answer = async (code) => { const sdp = await fromCode('A', code), pc = new RTCPeerConnection(ICE), o = { pc }; tr.pend = o; pc.ondatachannel = (e) => { o[e.channel.label] = e.channel; if (o.m && o.s) wire(o); }; await pc.setRemoteDescription({ type: 'offer', sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gather(pc); return toCode('B', pc.localDescription.sdp); };
+  // лидер ждёт гостей под своим кодом: гость присылает описание связи, лидер отвечает, дальше сервис не нужен
+  tr.listen = async (code) => {
+    const token = rnd(12), id = PID + code; let ws, stop = 0, wait = 0;
+    const offer = async (m) => { const q = m.payload, sdp = q?.sdp?.sdp; if (m.type !== 'OFFER' || typeof sdp !== 'string' || sdp.length > 20000 || wait > 5) return; wait++; const pc = new RTCPeerConnection(ICE), o = { pc }, to = ws; const drop = () => { if (!o.id) { o.end = 1; pc.close(); } }; pc.ondatachannel = (e) => { o[e.channel.label] = e.channel; if (o.m && o.s) wire(o); }; try { await pc.setRemoteDescription({ type: 'offer', sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gather(pc); say(to, 'ANSWER', m.src, pc, q.connectionId); setTimeout(drop, 25000); } catch { drop(); } wait--; };
+    const up = async () => { ws = await dial(id, token, offer); if (stop) return ws.close(); ws.addEventListener('close', () => stop || setTimeout(again, 2000)); }, again = () => stop || up().catch(() => setTimeout(again, 8000));
+    tr.hang = () => { stop = 1; ws?.close(); }; await up();
+  };
+  tr.join = async (code) => {
+    const pc = new RTCPeerConnection(ICE), o = { pc, m: pc.createDataChannel('m'), s: pc.createDataChannel('s', { ordered: false, maxRetransmits: 0 }) }; let ws, t;
+    try {
+      const open = new Promise((ok, no) => { o.ready = ok; o.fail = () => no(Error(FAR)); }); open.catch(() => {}); tr.pend = o; wire(o); await pc.setLocalDescription(await pc.createOffer()); const got = Promise.withResolvers ? Promise.withResolvers() : (() => { const d = {}; d.promise = new Promise((a, b) => { d.resolve = a; d.reject = b; }); return d; })(); got.promise.catch(() => {});
+      [ws] = await Promise.all([dial('pk' + rnd(14), rnd(12), (m) => { if (m.type === 'ANSWER') got.resolve(m.payload?.sdp?.sdp); else if (m.type === 'EXPIRE') got.reject(Error('Отряд не найден. Друг должен быть в игре, а ссылка свежей')); }), gather(pc)]);
+      say(ws, 'OFFER', PID + code, pc, 'dc_' + rnd(10)); const late = (ms, s) => new Promise((_, no) => (t = setTimeout(() => no(Error(s)), ms)));
+      const sdp = await Promise.race([got.promise, late(15000, 'Лидер не отвечает. Попросите его открыть вкладку с игрой')]); clearTimeout(t); await pc.setRemoteDescription({ type: 'answer', sdp: String(sdp) }); await Promise.race([open, late(20000, FAR)]); o.ready = o.fail = null; tr.pend = null;
+    } catch (e) { o.end = 1; pc.close(); tr.pend = null; throw e; } finally { clearTimeout(t); ws?.close(); }
+  };
   return tr;
 }
+/* сервис знакомства PeerJS: передаёт два коротких сообщения, сама игра через него не идёт */
+const PID = 'pepel-korolei-', SITE = 'https://drixed.github.io/pepel-korolei/', FAR = 'Сети не дают браузерам соединиться напрямую. Попробуйте другую сеть, например раздачу с телефона';
+const rnd = (n, abc = 'abcdefghijklmnopqrstuvwxyz0123456789') => Array.from(crypto.getRandomValues(new Uint32Array(n)), (v) => abc[v % abc.length]).join('');
+const say = (ws, type, dst, pc, cid) => { if (ws.readyState === 1) ws.send(JSON.stringify({ type, dst, payload: { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, type: 'data', connectionId: cid, label: cid, reliable: true, serialization: 'binary', browser: 'chrome' } })); };
+const dial = (id, token, on) => new Promise((ok, no) => {
+  const bad = () => no(Error('Сервис приглашений не отвечает. Попробуйте ещё раз или запасной способ ниже')); let ws, iv; try { ws = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=${id}&token=${token}&version=1.5.5`); } catch { return bad(); }
+  const t = setTimeout(() => { bad(); ws.close(); }, 9000); ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type === 'OPEN') { clearTimeout(t); iv = setInterval(() => ws.readyState === 1 && ws.send('{"type":"HEARTBEAT"}'), 5000); ok(ws); } else if (m.type === 'ID-TAKEN') no(Object.assign(Error('Код занят'), { taken: 1 })); else on(m); }; ws.onclose = () => { clearTimeout(t); clearInterval(iv); bad(); };
+});
+NET.create = async () => { if (await NET.lobby()) return NET.createRoom(); rtcOk(); noDay(); const tr = NET.on ? NET.tr : rtcTr(true); let c; for (let i = 0; ; i++) { c = rnd(6, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'); try { await tr.listen(c); break; } catch (e) { if (!e.taken || i > 3) { throw e; } } } if (!NET.on) begin(tr, tr.id, true, 'rtc'); NET.code = c; G.ui.party(); };
+const joinLink = async (c) => { rtcOk(); const tr = rtcTr(false); await tr.join(c); begin(tr, tr.id, false, 'rtc'); NET.code = c; cb.open(); };
+NET.link = () => (/^https?:$/.test(location.protocol) && !window.claude ? location.origin + location.pathname : SITE) + '#' + NET.code;
+// код отряда из адреса страницы. Он остаётся там, чтобы после обновления страницы можно было вернуться
+NET.hash = (clear) => { const c = location.hash.match(/^#([A-Za-z0-9]{6})$/)?.[1]; if (c && clear) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* не везде можно */ } return c?.toUpperCase() || ''; };
 const rtcOk = () => { if (!window.RTCPeerConnection) throw Error('Этот браузер не даёт соединиться напрямую'); };
 NET.rtcInvite = async () => { rtcOk(); noDay(); if (NET.on) return NET.tr.invite(); const tr = rtcTr(true), c = await tr.invite(); begin(tr, tr.id, true, 'rtc'); return c; };
 NET.rtcAccept = (c) => NET.tr.accept(c);
