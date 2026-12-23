@@ -3,6 +3,7 @@ import { G, clamp } from './util.js';
 import { E, QUALITY, setQuality } from './engine.js';
 import { ACTS, KB, keyName } from './keys.js';
 import { vol, setVol, sound } from './audio.js';
+import { FS } from './shell.js';
 
 const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
 const opt = () => G.ui.opt, save = () => G.saveOpt();
@@ -36,7 +37,7 @@ const PAGE = {
   gfx(d) {
     const o = opt(), q = E.q, own = Object.keys(o.g || {}).length; d.append(row('Качество', own ? 'Настроено вручную. Нажмите на набор, чтобы сбросить' : 'Готовый набор. Ниже можно изменить отдельные части', seg(Object.keys(QUALITY).map((k) => [k, QUALITY[k].name]), own ? '' : o.q, (k) => { o.q = k; o.g = {}; gfx(); })));
     d.append(row('Снижать качество самому', 'Если долго меньше 32 кадров в секунду', tog(o.auto, O('auto'))), row('Предел кадров', 'Меньше кадров, тише вентилятор', seg([[0, 'Нет'], [30, '30'], [60, '60'], [120, '120']], o.cap, O('cap'))), row('Показывать кадры в секунду', '', tog(o.showFps, O('showFps'))), row('Яркость', '', rng(o.bri, 0.6, 1.8, 0.05, O('bri'))));
-    const fs = document.fullscreenElement; d.append(row('Во весь экран', '', tog(fs, () => { (fs ? document.exitFullscreen() : document.documentElement.requestFullscreen()).then(() => setTimeout(draw, 60), () => say('Браузер не разрешает полный экран на этой странице. Попробуйте F11', 1)); })));
+    d.append(row('Во весь экран', FS.lock ? 'Ctrl+W, Ctrl+T, Ctrl+N и другие сочетания браузера перестают работать. Выход: F11 или долгое нажатие Esc' : 'Этот браузер может оставить себе Ctrl+W и Ctrl+T. Полностью их отключают Chrome, Edge и Opera', tog(FS.on, () => FS.toggle().then(() => setTimeout(draw, 60), () => say('Браузер не разрешает полный экран на этой странице', 1)))), row('Начинать во весь экран', 'Каждый раз при входе в игру', tog(o.fs, O('fs'))));
     d.append(head('Отдельные части'), row('Чёткость картинки', 'Сильнее всего влияет на скорость', rng(q.px, 0.5, 2, 0.05, (v) => gfx({ px: v }), 1)), row('Тени', '', seg([[0, 'Нет'], [1024, 'Мягкие'], [2048, 'Чёткие'], [4096, 'Ультра']], q.sh === 1536 ? 1024 : q.sh, (v) => gfx({ sh: v }))), row('Тени от огня героя', '', tog(q.point, (v) => gfx({ point: v }))), row('Живые факелы рядом', '', seg([[2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10']], q.torches, (v) => gfx({ torches: v }))));
     d.append(row('Сглаживание', '', seg([[0, 'Нет'], [2, '×2'], [4, '×4']], q.aa, (v) => gfx({ aa: v }))), row('Свечение', 'Ореол вокруг огня и магии', tog(q.bloom, (v) => gfx({ bloom: v }))), row('Частицы', 'Искры, дым, кровь', rng(q.parts, 0.2, 1.5, 0.1, (v) => gfx({ parts: v }), 1)));
     d.append(row('Рельеф камня', 'Применится при переходе в другое место', seg([['0', 'Нет'], ['8', 'Средний'], ['10', 'Высокий'], ['16', 'Ультра']], String(q.pom), (v) => gfx({ pom: +v, tex: +v > 8 ? 2048 : 1024 }))));
