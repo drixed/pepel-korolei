@@ -1,0 +1,7 @@
+node_modules/
+.tmp/
+.claude/
+bot.js
+serve.mjs
+treecheck.mjs
+pepel-korolei.html
