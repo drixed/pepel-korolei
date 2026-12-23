@@ -1,5 +1,5 @@
 // Умения, камни поддержки и расчёт характеристик
-import { STAT, BASE, upK, modV, runeStat } from './items.js';
+import { STAT, BASE, upK, modV, runeStat, SETS } from './items.js';
 export const SK = {
   strike: { n: 'Рассечение', d: 'Серия из трёх широких ударов. Третий наносит на 60% больше урона.', atk: 1, mult: 1, cost: 0, el: 'phys', c: '#d8c8a8', tags: 'Атака, Область' },
   quake: { n: 'Раскол Земли', d: 'Обрушивает оружие на землю, и разлом бьёт всех перед вами.', atk: 1, mult: 2.1, cost: 9, el: 'phys', c: '#e0a050', tags: 'Атака, Область', stun: 2.2 },
@@ -62,7 +62,7 @@ export const skillLvl = (p, id) => (p.sk[id] || 0) + (p.sk[id] ? p.S?.sk || 0 : 
 
 export function skillStats(p, id) {
   const d = SK[id], S = p.S, lv = Math.max(1, skillLvl(p, id)), s = { id, d, lv, more: 1, cost: d.cost * (1 + 0.045 * (lv - 1)) * (1 + (S.costR || 0) / 100), speed: 1, proj: S.proj || 0, chain: 0, area: 1 + (S.aoe || 0) / 100, xF: 0, xC: 0, xL: 0, leech: S.leech || 0, crit: S.crit || 0, cdm: 1 / (1 + (S.cdr || 0) / 100) };
-  for (const g of p.sup[id] || []) if (g && SUP[g]) SUP[g].f(s); const mu = p.mut?.[id]; if (mu && (p.sk[id] || 0) >= MUTL[0]) MUT[id][mu[0]]?.[2](s); if (mu && (p.sk[id] || 0) >= MUTL[1]) MUT2[mu[1]]?.[2](s); if (id === 'raise' && S.sp_lord) { s.proj += S.sp_lord + 1; s.more *= S.sp_lord > 1 ? 1.7 : 1.3; } s.cost = Math.round(s.cost); s.cd = (d.cd || 0) * s.cdm; s.speed *= d.atk ? S.aps * 1.22 : 1.6 * (1 + (S.cspd || 0) / 100);
+  for (const g of p.sup[id] || []) if (g && SUP[g]) SUP[g].f(s); const mu = p.mut?.[id]; if (mu && (p.sk[id] || 0) >= MUTL[0]) MUT[id][mu[0]]?.[2](s); if (mu && (p.sk[id] || 0) >= MUTL[1]) MUT2[mu[1]]?.[2](s); if (id === 'raise' && S.sp_lord) { s.proj += S.sp_lord + 1; s.more *= S.sp_lord > 1 ? 1.7 : 1.3; } if (S.s_ash4 && id === 'fireball') s.proj += 2; if (S.s_chase4 && (id === 'shot' || id === 'volley')) s.proj += 2; if (S.s_shade4 && id === 'chain') { s.chain += 3; s.echo = Math.max(s.echo || 0, 0.5); } if (S.s_choir4 && id === 'raise') { s.proj += 3; s.more *= 1.4; } s.cost = Math.round(s.cost); s.cd = (d.cd || 0) * s.cdm; s.speed *= d.atk ? S.aps * 1.22 : 1.6 * (1 + (S.cspd || 0) / 100);
   if (p.buffs?.cry > 0) { s.more *= 1.35; s.speed *= 1.15; } if (S.ks_berserk) s.more *= 1.4;
   const inc = (el, k) => 1 + ((S.dmgP || 0) + (S[k] || 0) + (el === 'phys' ? S.physPg : (S.elemP || 0) + (S[el + 'P'] || 0))) / 100, k = d.atk ? 'atkP' : 'spellP'; const o = { phys: [0, 0], fire: [0, 0], cold: [0, 0], light: [0, 0] };
   if (d.atk) { const m = d.mult * (1 + 0.09 * (lv - 1)); o.phys = [S.wmin * m, S.wmax * m]; for (const [a, e, r] of [['addF', 'fire', 0.3], ['addC', 'cold', 0.3], ['addL', 'light', 0.8]]) if (S[a]) o[e] = [S[a] * (1 - r) * m, S[a] * (1 + r) * m]; }
@@ -75,6 +75,7 @@ export const EQ = ['weapon', 'off', 'helm', 'body', 'gloves', 'boots', 'belt', '
 export function computeStats(p, nodes) {
   const S = {}; for (const k in STAT) S[k] = 0; const add = (k, v) => { S[k] = (S[k] || 0) + v; }; let arm = 0, eva = 0, es = 0;
   for (const s of EQ) { const it = p.eq[s]; if (!it) continue; const uk = upK(it); arm += (it.arm || 0) * uk; eva += (it.eva || 0) * uk; es += (it.es || 0) * uk; for (const r of it.ru || []) if (r) add(...runeStat(r, BASE[it.b].s)); for (const [k, v] of it.imp) add(k, v); for (const m of it.mods) if (!(s === 'weapon' && (m.k === 'physP' || m.k === 'aspd' || m.k === 'crit'))) add(m.k, modV(it, m)); }
+  S.sets = {}; for (const s of EQ) { const id = p.eq[s]?.set; if (SETS[id]) S.sets[id] = (S.sets[id] || 0) + 1; } for (const id in S.sets) for (const [n, st] of SETS[id].b) if (S.sets[id] >= n) for (const [k, v] of st) add(k, v);
   const sp = specOf(p); if (sp) { for (const [k, v] of sp.st) add(k, v); S[sp.k] = p.lvl >= SPECL[1] ? 2 : 1; } for (const id of p.passives) { const n = nodes[id]; if (n) for (const [k, v] of n.st) add(k, v); }
   S.str += 15 + S.all + p.lvl; S.dex += 15 + S.all + p.lvl; S.int += 15 + S.all + p.lvl;
   const w = p.eq.weapon, lm = (k) => w?.mods.filter((m) => m.k === k).reduce((a, m) => a + modV(w, m), 0) || 0, uw = w ? upK(w) : 1, wp = 1 + lm('physP') / 100; S.wmin = (w ? w.dmg[0] * uw : 2) * wp + S.addP * 0.7; S.wmax = (w ? w.dmg[1] * uw : 5) * wp + S.addP * 1.3; S.aps = (w ? w.aps : 1.2) * (1 + lm('aspd') / 100) * (1 + S.aspd / 100); S.wcr = (w ? w.cr : 5) * (1 + lm('crit') / 100);

@@ -68,8 +68,8 @@ export function makeEnv(r) {
 }
 
 export function setQuality(name) {
-  const q = (E.q = QUALITY[name]); E.quality = name; const r = E.renderer, s = E.scene;
-  E.moon.shadow.mapSize.set(q.sh, q.sh); E.moon.shadow.map?.dispose(); E.moon.shadow.map = null;
+  const q = (E.q = { ...QUALITY[name], ...E.over }); E.quality = name; const r = E.renderer, s = E.scene;
+  E.moon.castShadow = q.sh > 0; E.moon.shadow.mapSize.set(q.sh || 512, q.sh || 512); E.moon.shadow.map?.dispose(); E.moon.shadow.map = null;
   E.heroLight.castShadow = q.point;
   for (const l of E.lights) s.remove(l); E.lights = [];
   for (let i = 0; i < q.torches; i++) { const l = new THREE.PointLight(0xff8a3c, 0, 13, 1.7); l.src = null; l.k = 0; s.add(l); E.lights.push(l); }
@@ -77,7 +77,7 @@ export function setQuality(name) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.aa });
   const c = (E.composer = new EffectComposer(r, rt));
   c.addPass(new RenderPass(s, E.camera));
-  if (q.bloom) c.addPass((E.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.65, 0.95)));
+  if (!q.bloom) E.bloom = null; else c.addPass((E.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.65, 0.95)));
   c.addPass(new OutputPass()); c.addPass(E.grade);
   s.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
   resize();
@@ -88,7 +88,7 @@ export function resize() {
   E.camera.aspect = w / h; E.camera.fov = w / h < 1 ? 48 : 32; E.camera.updateProjectionMatrix();
 }
 
-export function shake(a) { E.shake = Math.min(1.2, Math.max(E.shake, a)); }
+export function shake(a) { a *= G.ui?.opt.shake ?? 1; E.shake = Math.min(1.2, Math.max(E.shake, a)); }
 export function flashLight(x, y, z, color, int, dur = 0.35, dist = 14) {
   let l = E.fxLights[0]; for (const k of E.fxLights) if (k.life < l.life) l = k;
   l.position.set(x, y, z); l.color.set(color); l.i0 = int; l.life = l.dur = dur; l.distance = dist;

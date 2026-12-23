@@ -10,8 +10,9 @@ import { SK } from './skills.js';
 import * as C from './combat.js';
 import { evBegin, evOpen, evEnd, strike, storm } from './events.js';
 import { REC } from './records.js';
+import { HUNT } from './hunt.js';
 
-const VER = 2, MAXP = 4, CLS = { warrior: 1, mage: 1, rogue: 1, hunter: 1, necro: 1 };
+const VER = 3, MAXP = 4, CLS = { warrior: 1, mage: 1, rogue: 1, hunter: 1, necro: 1 };
 export const NET = { on: false, host: false, id: 0, hostId: 0, code: '', name: '', wc: 0, tr: null, all: new Map(), kind: '' };
 G.net = NET; G.peers = [];
 const inbox = [], f2 = (v) => Math.round(v * 100) / 100, num = (v, a, b) => { v = +v; return Number.isFinite(v) ? clamp(v, a, b) : a; };
@@ -72,7 +73,7 @@ const H = {
   },
   me(p, d) { meet(p, d); },
   no(p, d) { if (!NET.host && !NET.joined) { NET.leave(1); G.ui.toast('Не удалось войти', esc(String(d).slice(0, 90)), 'red'); } },
-  w(p, d) { if (NET.host || (NET.hostId && !boss(p))) return; NET.hostId = p.id; NET.joined = 1; NET.wc = d.c | 0; NET.go(num(d.f, 0, 9999) | 0, { net: { s: num(d.s, 0, 2 ** 32), cor: num(d.cor, 0, 10) | 0, tp: num(d.tp, 0, 9999) | 0, from: num(d.from, 0, 2) | 0, rift: d.rift ? { k: num(d.rift.k, 1, 999) | 0, p: num(d.rift.p, 0, 1), t: num(d.rift.t, -9999, 9999) } : 0, br: Array.isArray(d.br) ? d.br.slice(0, 900) : [], off: d.off, ex: d.ex, land: d.ld ? 1 : 0, eo: Array.isArray(d.eo) ? d.eo.slice(0, 9) : [] } }); },
+  w(p, d) { if (NET.host || (NET.hostId && !boss(p))) return; NET.hostId = p.id; NET.joined = 1; NET.wc = d.c | 0; NET.go(num(d.f, 0, 9999) | 0, { net: { s: num(d.s, 0, 2 ** 32), cor: num(d.cor, 0, 10) | 0, tp: num(d.tp, 0, 9999) | 0, from: num(d.from, 0, 2) | 0, rift: d.rift ? { k: num(d.rift.k, 1, 999) | 0, p: num(d.rift.p, 0, 1), t: num(d.rift.t, -9999, 9999) } : 0, br: Array.isArray(d.br) ? d.br.slice(0, 900) : [], off: d.off, ex: d.ex, hunt: d.h && Object.hasOwn(HUNT, d.h.t) ? { t: d.h.t, k: num(d.h.k, 1, 99) | 0, lv: num(d.h.lv, 1, 999) | 0, done: d.h.done ? 1 : 0 } : 0, land: d.ld ? 1 : 0, eo: Array.isArray(d.eo) ? d.eo.slice(0, 9) : [] } }); },
   ask(p, d) { if (NET.host) NET.travel(num(d.f, 0, 9999) | 0, { from: num(d.from, 0, 2) | 0, cor: num(d.cor, 0, 10) | 0, rift: d.rift ? num(d.rift, 1, 999) | 0 : 0, land: d.land ? 1 : 0, tp: num(d.tp, 0, 9999) | 0 }); },
   sp(p, d) { if (!boss(p) || !Array.isArray(d)) return; for (const a of d.slice(0, 60)) if (Array.isArray(a) && G.enemies.length < 700) C.fromDesc(a); },
   k(p, id) { if (!boss(p)) return; const e = byId(id); if (e && !e.dead) { e.hp = 0; C.kill(e); } },
@@ -93,12 +94,13 @@ const H = {
   l(p, d) { if (p.rig && p.wc === NET.wc) C.landLeap({ x: num(d[0], 0, 400), z: num(d[1], 0, 400), buffs: {}, S: {} }, { s: { ghost: 1, dmg: {}, area: num(d[2]?.area, 0.2, 5), burn: d[2]?.burn } }); },
   lk(p, d) { p.look(d); },
   rv(p) { const q = G.player; if (!q.dead) return; q.dead = 0; q.rig.fall = 0; q.hp = q.S.maxLife * 0.5; q.mp = Math.max(q.mp, q.S.maxMana * 0.5); q.iv = 2; G.ui.revived(); G.ui.toast('Вас поднимает ' + esc(p.name), 'Две секунды вы неуязвимы', 'gold'); sound('level'); fx.wave(q.x, q.z, 5, COL.holy, 0.8); },
-  bw(p, id) { const e = byId(id); if (boss(p) && e && !e.boss) C.bossWake(e); }, bp(p, d) { const e = byId(d[0]); if (boss(p) && e) C.phaseUp(e, num(d[1], 1, 3) | 0); }, bs(p, id) { const e = byId(id); if (boss(p) && e) { e.stunT = 3.6; C.stunned(e); } },
+  bw(p, id) { const e = byId(id); if (boss(p) && e && !e.boss) C.bossWake(e); }, bl(p, id) { const e = byId(id); if (boss(p) && e && !e.dead) C.bossRest(e); }, bp(p, d) { const e = byId(d[0]); if (boss(p) && e) C.phaseUp(e, num(d[1], 1, 3) | 0); }, bs(p, id) { const e = byId(id); if (boss(p) && e) { e.stunT = 3.6; C.stunned(e); } },
   al(p, n) { if (boss(p)) C.altarWave(num(n, 1, 9) | 0); }, ala() { if (NET.host) NET.altar(); }, alo(p) { if (boss(p)) NET.altarOff(); }, am(p) { if (boss(p)) C.ambushFx(); },
   eva(p, i) { if (NET.host && p.wc === NET.wc) evBegin(i | 0); },
   ev(p, d) { if (!boss(p) || !Array.isArray(d)) return; const i = d[0] | 0; if (d[1] === 1 || d[1] === 2) { if (G.evt?.i === i) evEnd(d[1] === 1, num(d[2], 0, 200) | 0); } else { const v = G.world.events[i]; if (d[1] === 3 && v) v.off = 0; evOpen(i, num(d[2], 0, 1), num(d[3], 0, 120)); } },
   ep(p, d) { if (boss(p) && G.evt) { G.evt.p = num(d[0], 0, 1); G.evt.t = num(d[1], 0, 120); } },
   wx(p, d) { if (!boss(p) || !G.world.land) return; if (d[0] === 2) storm(num(d[1], 0, 20)); else strike(num(d[1], 0, 400), num(d[2], 0, 400), d[0] === 1); },
+  rm(p, i) { if (boss(p)) C.raidMsg(i | 0); },
   rc(p, d) { REC.merge(d); },
   esc(p, id) { const e = byId(id); if (boss(p) && e) C.escape(e); },
   ri(p, d) { if (boss(p) && G.rift) { G.rift.p = num(d[0], 0, 1); G.rift.t = num(d[1], -9999, 9999); } },
@@ -109,7 +111,7 @@ const H = {
 export function ping(x, z, who) { fx.flat('rune', x, z, 1.8, 1.8, 0, [0.4, 2, 1.2], 3); fx.wave(x, z, 3, [0.5, 2.4, 1.4], 0.7); G.pings = (G.pings || []).filter((q) => q.who !== who); G.pings.push({ x, z, who, t: G.time + 5 }); sound('rare'); }
 
 /* ── состояние мира и пересылка ── */
-NET.sendWorld = (to, from = 0) => { const w = G.world; if (!to) spQ.length = 0; NET.send('w', { c: NET.wc, f: G.floor, s: w.seed, from, cor: G.cor || 0, tp: G.tp || 0, rift: G.rift ? { k: G.rift.k, p: G.rift.p, t: G.rift.t } : 0, br: w.breaks.map((b, i) => (b.dead ? i : -1)).filter((i) => i >= 0).slice(0, 300), off: w.inter.some((i) => i.type === 'shrine' && i.off) ? 1 : 0, ex: G.exitOpen ? 1 : 0, ld: G.land ? 1 : 0, eo: w.events.filter((v) => v.off).map((v) => v.i) }, to); if (G.evt) raw('ev', [G.evt.i, 3, G.evt.p, G.evt.t], to); spQ.length = 0; const o = to && NET.all.get(to)?.n ? NET.all.get(to) : w.start, L = G.enemies.filter((e) => !e.dead).sort((a, b) => (b.rar === 3) - (a.rar === 3) || dist2(a, o) - dist2(b, o)).map((e) => C.desc(e)); for (let i = 0; i < L.length; i += 18) raw('sp', L.slice(i, i + 18), to); };
+NET.sendWorld = (to, from = 0) => { const w = G.world; if (!to) spQ.length = 0; NET.send('w', { c: NET.wc, f: G.floor, s: w.seed, from, cor: G.cor || 0, tp: G.tp || 0, rift: G.rift ? { k: G.rift.k, p: G.rift.p, t: G.rift.t } : 0, br: w.breaks.map((b, i) => (b.dead ? i : -1)).filter((i) => i >= 0).slice(0, 300), off: w.inter.some((i) => i.type === 'shrine' && i.off) ? 1 : 0, ex: G.exitOpen ? 1 : 0, ld: G.land ? 1 : 0, h: G.hunt || 0, eo: w.events.filter((v) => v.off).map((v) => v.i) }, to); if (G.evt) raw('ev', [G.evt.i, 3, G.evt.p, G.evt.t], to); spQ.length = 0; const o = to && NET.all.get(to)?.n ? NET.all.get(to) : w.start, L = G.enemies.filter((e) => !e.dead).sort((a, b) => (b.rar === 3) - (a.rar === 3) || dist2(a, o) - dist2(b, o)).map((e) => C.desc(e)); for (let i = 0; i < L.length; i += 18) raw('sp', L.slice(i, i + 18), to); };
 const b36 = (v) => Math.round(v).toString(36);
 function packE() {
   const all = C.party(), L = []; for (const e of G.enemies) if (!e.dead && (e.awake || e.roam)) { let d = 1e9; for (const p of all) d = Math.min(d, dist2(e, p)); if (d < 34 || e.rar === 3) L.push([e.rar === 3 ? -1 : d, e]); } L.sort((a, b) => a[0] - b[0]); let s = '';

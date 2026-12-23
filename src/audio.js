@@ -1,13 +1,14 @@
 // Весь звук синтезируется в реальном времени через WebAudio
 import { R, clamp, G } from './util.js';
-let ac, master, sfx, mus, rev, nb; export const vol = { sfx: 0.7, mus: 0.45 };
+let ac, master, sfx, mus, rev, nb; export const vol = { all: 1, sfx: 0.7, mus: 0.45 }; let quiet = 0;
 export function initAudio() {
   if (ac) { ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; master = ac.createGain(); master.gain.value = 0.9; master.connect(comp).connect(ac.destination); sfx = ac.createGain(); mus = ac.createGain(); setVol(); sfx.connect(master); mus.connect(master);
   nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   rev = ac.createConvolver(); const L = ac.sampleRate * 3.2, ib = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ib.getChannelData(c); for (let i = 0; i < L; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2); } rev.buffer = ib; const rg = ac.createGain(); rg.gain.value = 0.32; rev.connect(rg).connect(sfx); music();
 }
-export function setVol() { if (!ac) return; sfx.gain.value = vol.sfx; mus.gain.value = vol.mus; }
+export const hush = (v) => { quiet = v; setVol(); };
+export function setVol() { if (!ac) return; master.gain.value = quiet ? 0 : 0.9 * vol.all; sfx.gain.value = vol.sfx; mus.gain.value = vol.mus; }
 function out(g, pan, wet) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -0.8, 0.8); g.connect(p); p.connect(sfx); if (wet) { const w = ac.createGain(); w.gain.value = wet; p.connect(w).connect(rev); } }
 function noise(o) { const t = ac.currentTime + (o.at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; f.type = o.t || 'bandpass'; f.Q.value = o.q ?? 1; f.frequency.setValueAtTime(o.f, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.v, t + (o.a || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.d); s.connect(f).connect(g); out(g, o.pan || 0, o.w ?? 0.25); s.start(t, Math.random()); s.stop(t + o.d + 0.05); }
 function tone(o) { const t = ac.currentTime + (o.at || 0), s = ac.createOscillator(), g = ac.createGain(); s.type = o.t || 'sine'; s.frequency.setValueAtTime(o.f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(o.f2, t + (o.fd || o.d)); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.v, t + (o.a || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.d); s.connect(g); out(g, o.pan || 0, o.w ?? 0.25); s.start(t); s.stop(t + o.d + 0.05); }

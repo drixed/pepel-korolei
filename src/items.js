@@ -10,7 +10,8 @@ export const STAT = {
   mf: P('к редкости находимых предметов'), aoe: P('к области действия'), lok: (v) => `+${v} здоровья за каждого убитого`, mok: (v) => `+${v} маны за каждого убитого`, block: P('к шансу блока'), thorns: (v) => `Отражает ${v} физ. урона атакующим`, sk: (v) => `+${v} к уровню всех умений`, proj: (v) => `Умения выпускают ещё ${v} снаряд${v > 1 ? 'а' : ''}`, stunP: P('к накоплению оглушения'), flask: P('к действию флаконов'), dot: P('к урону от состояний'), dr: P('к снижению получаемого урона'), xp: P('к получаемому опыту'), cdr: P('к скорости перезарядки умений'), costR: P('к стоимости умений'), chillE: P('к силе охлаждения'), dodge: P('к дальности переката'),
   kcd: (v) => `Убийства сокращают перезарядку на ${v} с`,
   ks_blood: () => 'Умения тратят здоровье вместо маны', ks_iron: () => 'Броня действует и на урон от стихий', ks_mind: () => '35% урона сначала отнимается от маны', ks_berserk: () => 'На 40% больше урона, но на 15% больше получаемого урона', ks_acro: () => '30% шанс полностью избежать удара; броня вдвое слабее', ks_glass: () => 'Чары критуют на 100% чаще; здоровье уменьшено на 25%',
-  u_nova: () => 'Криты вызывают ледяной взрыв', u_ember: () => 'Убитые враги взрываются огнём', u_storm: () => 'Перекат оставляет цепную молнию', u_vamp: () => 'Излишек похищения здоровья даёт энергощит', u_king: () => 'Удар оружием призывает призрачный клинок', u_comet: () => 'Огненный шар раскалывается при попадании',
+  u_nova: () => 'Криты вызывают ледяной взрыв', u_ember: () => 'Убитые враги взрываются огнём', u_storm: () => 'Перекат оставляет цепную молнию', u_vamp: () => 'Излишек похищения здоровья даёт энергощит', u_king: () => 'Удар оружием призывает призрачный клинок', u_comet: () => 'Огненный шар раскалывается при попадании', u_devour: () => 'Каждое убийство даёт +2% урона на 8 секунд, до +40%', u_heir: () => 'Рывок даёт щит в 10% здоровья',
+  s_oath4: () => 'Раскол Земли бьёт сразу в три стороны', s_oath6: () => 'Каждый третий удар Рассечения вызывает Раскол Земли', s_ash4: () => 'Огненный Шар летит с двумя лишними шарами', s_ash6: () => 'Огненный Шар с шансом 25% обрушивает Падающую Звезду', s_shade4: () => 'Цепная Молния поражает ещё 3 цели и бьёт повторно с 50% урона', s_shade6: () => 'Рывок выпускает 6 призрачных клинков', s_chase4: () => 'Меткий Выстрел и Веер Стрел выпускают ещё 2 стрелы', s_chase6: () => 'Каждый четвёртый выстрел вызывает Дождь Стрел', s_choir4: () => 'Поднимает ещё 3 скелета, слуги бьют на 40% сильнее', s_choir6: () => 'Каждое убийство выпускает 3 костяных копья',
 };
 export const RAR = { normal: { n: 'Обычный', c: '#c8c8c8' }, magic: { n: 'Магический', c: '#8a8aff' }, rare: { n: 'Редкий', c: '#ffff77' }, unique: { n: 'Уникальный', c: '#d0702a' }, gem: { n: 'Камень', c: '#1ba29b' }, orb: { n: 'Валюта', c: '#c9b37e' } };
 
@@ -38,28 +39,48 @@ export const UNIQ = [
   { b: 'shield', n: 'Стена Плача', lore: 'К ней прислонялись тысячи. Она помнит каждого.', m: [['armP', 120], ['block', 12], ['life', 70], ['thorns', 40]] }, { b: 'helm_plate', n: 'Венец Мертвеца', lore: 'Корона давит. Особенно изнутри.', m: [['life', 60], ['sk', 1], ['armP', 80], ['rAll', 12]] }, { b: 'helm_robe', n: 'Третий Глаз', lore: 'Первые два только мешали.', m: [['mana', 80], ['crit', 60], ['spellP', 35], ['mreg', 40]] }, { b: 'body_plate', n: 'Саркофаг', lore: 'Надевать при жизни не рекомендуется.', m: [['armP', 140], ['lifeP', 15], ['lreg', 12], ['ms', -5]] }, { b: 'body_leather', n: 'Кожа Лжеца', lore: 'Сидит идеально. На ком угодно.', m: [['evaP', 130], ['life', 70], ['dodge', 25], ['dex', 35]] }, { b: 'body_robe', n: 'Саван Матриарха', lore: 'Соткан для детей, которых не успела родить.', m: [['esP', 130], ['int', 40], ['dot', 40], ['rAll', 15]] },
   { b: 'gloves_plate', n: 'Кровавая Клятва', lore: 'Рукопожатие, которое не разжать.', m: [['leech', 4], ['u_vamp', 1], ['aspd', 14], ['str', 30]] }, { b: 'boots_leather', n: 'Шаг Бури', lore: 'Гром всегда немного отстаёт.', m: [['ms', 32], ['u_storm', 1], ['rL', 40], ['dex', 25]] }, { b: 'belt', n: 'Петля Висельника', lore: 'Перетянута. Пригодится ещё.', m: [['life', 90], ['flask', 40], ['str', 30], ['cdr', 15]] }, { b: 'amulet', n: 'Слеза Очага', lore: 'Тёплая. До сих пор тёплая.', m: [['all', 25], ['sk', 1], ['lreg', 8], ['rAll', 12]] }, { b: 'ring', n: 'Кольцо Погребального Костра', lore: 'Мёртвые горят ярче.', m: [['u_ember', 1], ['fireP', 35], ['addF', 14], ['rF', 30]] }, { b: 'ring', n: 'Жадность', lore: 'Мало.', m: [['mf', 70], ['life', 35], ['all', 10]] },
 ];
+UNIQ.push(
+  { b: 'helm_plate', n: 'Корона Малгора', raid: 1, lore: 'Он съел сотню корон. Эту оставил себе.', m: [['sk', 2], ['lifeP', 12], ['dmgP', 28], ['rAll', 20]] }, { b: 'amulet', n: 'Сердце Пожирателя', raid: 1, lore: 'Оно бьётся чаще, когда рядом кто-то умирает.', m: [['u_devour', 1], ['sk', 1], ['all', 34], ['critM', 35]] }, { b: 'belt', n: 'Цепь Наследников', raid: 1, lore: 'Последнее звено свободно.', m: [['u_heir', 1], ['proj', 1], ['life', 120], ['cdr', 22]] },
+);
+/* ── комплекты: шесть вещей, бонусы за две, четыре и шесть ── */
+export const SETC = '#46d67a', SSL = ['helm', 'body', 'gloves', 'boots', 'belt', 'amulet'];
+export const SETS = {
+  oath: { n: 'Клятва Кургана', g: 'Клятвы', kind: 'warrior', k: 'plate', th: [['str', 28], ['armP', 60], ['physP', 22]], b: [[2, [['lifeP', 10], ['physP', 25]]], [4, [['s_oath4', 1]]], [6, [['s_oath6', 1], ['atkP', 40]]]] },
+  ash: { n: 'Наследие Пепла', g: 'Пепла', kind: 'mage', k: 'robe', th: [['int', 28], ['fireP', 24], ['spellP', 22]], b: [[2, [['cspd', 12], ['fireP', 25]]], [4, [['s_ash4', 1]]], [6, [['s_ash6', 1], ['spellP', 40]]]] },
+  shade: { n: 'Шаг Безымянной', g: 'Безымянной', kind: 'rogue', k: 'leather', th: [['dex', 28], ['crit', 30], ['lightP', 22]], b: [[2, [['ms', 8], ['crit', 45]]], [4, [['s_shade4', 1]]], [6, [['s_shade6', 1], ['critM', 50]]]] },
+  chase: { n: 'Последняя Охота', g: 'Охоты', kind: 'hunter', k: 'leather', th: [['dex', 28], ['atkP', 24], ['critM', 18]], b: [[2, [['aspd', 10], ['atkP', 25]]], [4, [['s_chase4', 1]]], [6, [['s_chase6', 1], ['atkP', 40]]]] },
+  choir: { n: 'Хор Мёртвых', g: 'Хора', kind: 'necro', k: 'robe', th: [['int', 28], ['esP', 40], ['spellP', 22]], b: [[2, [['esP', 30], ['spellP', 25]]], [4, [['s_choir4', 1]]], [6, [['s_choir6', 1], ['spellP', 40]]]] },
+};
+const SMOD = { helm: [['life', 55], ['rAll', 12]], body: [['life', 80], ['rAll', 14]], gloves: [['life', 35], ['rAll', 9]], boots: [['ms', 24], ['life', 35]], belt: [['life', 70], ['flask', 20]], amulet: [['all', 16], ['rAll', 9]] };
+const SNM = { helm: { plate: 'Шлем', leather: 'Капюшон', robe: 'Венец' }, body: { plate: 'Панцирь', leather: 'Куртка', robe: 'Мантия' }, gloves: { plate: 'Хватка', leather: 'Перчатки', robe: 'Касание' }, boots: { plate: 'Поступь', leather: 'След', robe: 'Шаги' } };
+export const setName = (id, s) => `${SNM[s]?.[SETS[id].k] || { belt: 'Пояс', amulet: 'Знак' }[s]} ${SETS[id].g}`;
+const setDef = (id, s) => { const q = SETS[id], i = SSL.indexOf(s); return { b: SNM[s] ? s + '_' + q.k : s, n: setName(id, s), set: id, m: [...SMOD[s], q.th[i % 3], q.th[(i + 1) % 3]] }; };
+export const setPiece = (ilvl, id, slot) => { if (!SETS[id]) { const own = Object.keys(SETS).find((k) => SETS[k].kind === PREF.k); id = own && R() < 0.65 ? own : R.pick(Object.keys(SETS)); } return makeItem(ilvl, { rar: 'unique', def: setDef(id, SSL.includes(slot) ? slot : R.pick(SSL)) }); };
 const A1 = { weapon: ['Клык', 'Коготь', 'Шип', 'Гнев', 'Рок', 'Жало', 'Плач'], off: ['Оплот', 'Страж', 'Завет', 'Заслон'], helm: ['Венец', 'Взор', 'Лик', 'Чело'], body: ['Оплот', 'Панцирь', 'Саван', 'Покров'], gloves: ['Хватка', 'Длань', 'Коготь', 'Касание'], boots: ['След', 'Поступь', 'Тропа', 'Шаг'], belt: ['Узел', 'Петля', 'Обруч', 'Узы'], amulet: ['Сердце', 'Обет', 'Шёпот', 'Око'], ring: ['Виток', 'Обет', 'Печать', 'Круг'] }, A2 = ['Бездны', 'Скорби', 'Ворона', 'Праха', 'Полуночи', 'Крови', 'Чумы', 'Пепла', 'Забвения', 'Змея', 'Мертвеца', 'Бури', 'Тени', 'Палача', 'Голода', 'Стужи', 'Могилы', 'Безумия'];
 
+// ступень свойства: 1 лучшая, 7 худшая. Возвращает {t, a, b}: ступень и её границы
+export function tierOf(it, m) { const a = m.t === 'u' ? null : AFF.find((q) => q[0] === m.k); if (!a) return null; const mx = a[3] * (BASE[it.b].two && a[6] === 'p' ? 1.4 : 1), t = clamp(Math.ceil((1 - m.v / mx) * 7), 1, 7), r = (x) => (m.k === 'leech' ? Math.round(x * 10) / 10 : Math.max(1, Math.round(x))); return { t, a: r(mx * (1 - t / 7)), b: r(mx * (1 - (t - 1) / 7)) }; }
 let uid = Date.now() % 1e9;
 export const slotOf = (it) => BASE[it.b].s;
 function rollMod(it, used, rar) {
   const s = slotOf(it), np = it.mods.filter((m) => m.t === 'p').length, ns = it.mods.length - np, cap = rar === 'magic' ? 1 : 3;
-  const L = AFF.filter((a) => a[1].split(' ').includes(s) && !it.mods.some((m) => m.k === a[0]) && (a[6] === 'p' ? np < cap : ns < cap)); if (!L.length) return false;
+  const L = AFF.filter((a) => (!used || used.includes(a[0])) && a[1].split(' ').includes(s) && !it.mods.some((m) => m.k === a[0]) && (a[6] === 'p' ? np < cap : ns < cap)); if (!L.length) return false;
   const a = weighted(L, (x) => x[4] * (BASE[it.b].imp?.[0] === 'spellP' && ['physP', 'aspd', 'addP'].includes(x[0]) ? 0.25 : 1)), q = clamp(it.ilvl / 35, 0.02, 1), f = 0.55 + R() * 0.45, hi = lerp(a[2], a[3], q); let v = Math.max(a[2] * 0.7, hi * f) * (BASE[it.b].two && a[6] === 'p' ? 1.4 : 1); v = a[0] === 'leech' ? Math.max(1, Math.round(v * 10) / 10) : Math.max(1, Math.round(v)); it.mods.push({ k: a[0], v, t: a[6], n: a[5], q: clamp(Math.ceil((1 - v / (a[3] * (BASE[it.b].two && a[6] === 'p' ? 1.4 : 1))) * 7) + 0, 1, 7) }); return true;
 }
 function nameIt(it) { if (it.rar === 'normal') it.name = it.bn; else if (it.rar === 'magic') it.name = it.bn + ' ' + it.mods[it.mods.length - 1].n; else if (it.rar === 'rare') it.name = R.pick(A1[slotOf(it)]) + ' ' + R.pick(A2); }
 // оружие своего класса падает чаще
 export const PREF = { k: '' }; const LIKE = { warrior: 'sword axe mace gsword gaxe shield', mage: 'staff scepter focus', rogue: 'dagger sword focus', hunter: 'bow', necro: 'scepter staff focus' }, liked = (k) => (LIKE[PREF.k] || '').split(' ').includes(k);
-export function makeItem(ilvl, { rar, base, slot } = {}) {
+export function makeItem(ilvl, { rar, base, slot, want, name, def } = {}) {
+  if (rar === 'unique' && !base && !name && !def && (!slot || SSL.includes(slot)) && R() < 0.3) return setPiece(ilvl, '', slot);
   const pool = Object.keys(BASE).filter((k) => !slot || BASE[k].s === slot), W = { weapon: 1.1, off: 1.2, ring: 5, amulet: 3, belt: 3 };
-  const uq = rar === 'unique' ? R.pick(UNIQ.filter((u) => !slot || BASE[u.b].s === slot)) : null, b = uq?.b || base || weighted(pool, (k) => (W[BASE[k].s] ?? 1) * (liked(k) ? (PREF.k === 'hunter' ? 4 : 1.8) : 1)), B = BASE[b];
+  const uq = rar === 'unique' ? def || (name && UNIQ.find((u) => u.n === name)) || R.pick(base ? uniqFor(base) : UNIQ.filter((u) => !u.raid && (!slot || BASE[u.b].s === slot))) : null, b = uq?.b || base || weighted(pool, (k) => (W[BASE[k].s] ?? 1) * (liked(k) ? (PREF.k === 'hunter' ? 4 : 1.8) : 1)), B = BASE[b];
   const tier = clamp(Math.floor((ilvl - 1) / 8), 0, 3), it = { id: ++uid, b, tier, ilvl, rar: rar || 'normal', bn: B.n[tier], w: B.w, h: B.h, mods: [], imp: [], req: Math.max(1, Math.round(ilvl * 0.8)) }, L = 1 + 0.31 * (ilvl - 1);
   if (B.d) { const d = 7.2 * B.d * L * (0.92 + R() * 0.16); it.dmg = [Math.max(1, Math.round(d * 0.72)), Math.round(d * 1.28)]; it.aps = B.aps; it.cr = B.cr; }
   for (const k of ['arm', 'eva', 'es']) if (B[k]) it[k] = Math.round(B[k] * (k === 'es' ? 9 : 20) * (1 + 0.22 * (ilvl - 1)) * (0.9 + R() * 0.2));
   if (B.s === 'ring') { const q = RING[tier === 0 ? 0 : R.int(0, 3)]; it.imp.push([q[0], q[1]]); it.gem = q[2]; if (tier) it.bn = ['Железное', 'Рубиновое', 'Сапфировое', 'Топазовое'][RING.indexOf(q)] + ' кольцо'; } else if (B.imp) it.imp.push([B.imp[0], B.imp[2] ? Math.round(B.imp[1] * (1 + tier * 0.6)) : B.imp[1]]);
   if (B.s === 'amulet') it.gem = [0xd8c8a0, 0xffa030, 0x9040ff, 0x40c0ff][tier];
-  if (uq) { it.name = uq.n; it.lore = uq.lore; const q = 0.45 + 0.55 * clamp(ilvl / 30, 0, 1); it.mods = uq.m.map(([k, v]) => ({ k, v: k.startsWith('u_') || k === 'sk' || v < 0 || k === 'leech' ? v : Math.max(1, Math.round(v * q * (0.88 + R() * 0.24))), t: 'u' })); }
-  else { const n = it.rar === 'magic' ? R.int(1, 2) : it.rar === 'rare' ? R.int(4, 6) : 0; for (let i = 0; i < n; i++) rollMod(it, 0, it.rar); nameIt(it); }
+  if (uq) { it.name = uq.n; it.lore = uq.lore; if (uq.set) it.set = uq.set; const q = 0.45 + 0.55 * clamp(ilvl / 30, 0, 1); it.mods = uq.m.map(([k, v]) => ({ k, v: k.startsWith('u_') || k === 'sk' || k === 'proj' || v < 0 || k === 'leech' ? v : Math.max(1, Math.round(v * q * (0.88 + R() * 0.24))), t: 'u' })); }
+  else { const n = it.rar === 'magic' ? R.int(1, 2) : it.rar === 'rare' ? R.int(4, 6) : 0, wn = want ? (it.rar === 'rare' ? 2 : 1) : 0; for (let i = 0; i < n; i++) if (!(i < wn && rollMod(it, want, it.rar))) rollMod(it, 0, it.rar); nameIt(it); }
   const mx = MAXS[B.s] * (B.two ? 1.5 : 1) | 0; it.so = 0; for (let i = 0; i < mx; i++) if (R() < { normal: 0.25, magic: 0.25, rare: 0.35, unique: 0.4 }[it.rar]) it.so++; it.ru = []; it.up = 0; it.v = 2;
   it.price = Math.round((6 + ilvl * 5) * { normal: 1, magic: 2.4, rare: 6, unique: 16 }[it.rar]); return it;
 }
@@ -77,6 +98,20 @@ const ROM = ['', 'I', 'II', 'III', 'IV', 'V']; export const runeName = (k) => `�
 export const runeStat = (k, slot) => { const r = RUNE[k.slice(0, -1)], q = slot === 'weapon' || slot === 'off' ? r.w : ['amulet', 'ring', 'belt'].includes(slot) ? r.j : r.a; return [q[0], q[1][+k.slice(-1) - 1]]; };
 export const rollRune = (ml) => R.pick(Object.keys(RUNE)) + (R() < clamp((ml - 14) / 60, 0, 0.3) ? 3 : R() < clamp((ml - 4) / 30, 0, 0.45) ? 2 : 1);
 export const salvageOf = (it) => Math.max(1, Math.round({ normal: 1, magic: 2.5, rare: 8, unique: 30 }[it.rar] * (1 + it.ilvl / 9) + (it.up || 0) * 4));
+/* ── материалы и создание вещей ── */
+export const MAT = {
+  steel: { n: 'Сталь', c: '#c2cad6', d: 'Из мечей, топоров, булав, щитов и лат' }, hide: { n: 'Кожа и ткань', c: '#c99a62', d: 'Из курток, роб, поясов и луков' }, silver: { n: 'Серебро', c: '#e6ecff', d: 'Из колец, амулетов, посохов, скипетров и сфер' },
+  ess: { n: 'Эссенция', c: '#ffe27a', d: 'Из редких и уникальных вещей' }, spark: { n: 'Искра королей', c: '#ff8a3a', d: 'Только из уникальных вещей' },
+};
+export const mainMat = (b) => (['ring', 'amulet', 'focus', 'staff', 'scepter'].includes(b) ? 'silver' : ['belt', 'bow'].includes(b) || ['leather', 'robe'].includes(BASE[b].k) ? 'hide' : 'steel');
+export const matsOf = (it) => { const m = { [mainMat(it.b)]: { normal: 1, magic: 2, rare: 4, unique: 6 }[it.rar] }; if (it.rar === 'rare') m.ess = 1; if (it.rar === 'unique') { m.ess = 2; m.spark = 1; } return m; };
+export const matText = (m) => Object.keys(m).map((k) => `${MAT[k].n} ${m[k]}`).join(', ');
+export function dismantle(p, it) { const d = salvageOf(it), m = matsOf(it); p.dust += d; for (const k in m) p.mat[k] = (p.mat[k] || 0) + m[k]; for (const r of it.ru || []) if (r) p.runes[r] = (p.runes[r] || 0) + 1; return d; }
+export const uniqFor = (b) => { const L = UNIQ.filter((u) => !u.raid && u.b === b); return L.length ? L : UNIQ.filter((u) => !u.raid && BASE[u.b].s === BASE[b].s); };
+export const FOCUS = { atk: ['Нападение', 'physP addP addF addC addL aspd crit critM leech'], mag: ['Чары', 'spellP cspd fireP coldP lightP mana mreg cdr aoe'], def: ['Защита', 'life armP arm es lreg thorns'], res: ['Сопротивления', 'rF rC rL'], use: ['Скорость и удача', 'ms mf lok cdr aspd cspd'] };
+export const focusFor = (b) => Object.keys(FOCUS).filter((f) => AFF.some((a) => FOCUS[f][1].split(' ').includes(a[0]) && a[1].split(' ').includes(BASE[b].s)));
+export const craftCost = (b, rar, lvl) => ({ mat: { [mainMat(b)]: { magic: 6, rare: 14, unique: 24 }[rar], ...(rar === 'rare' ? { ess: 3 } : rar === 'unique' ? { ess: 8, spark: 3 } : {}) }, dust: Math.round({ magic: 5, rare: 14, unique: 40 }[rar] * (1 + lvl / 12)), gold: Math.round({ magic: 1, rare: 3, unique: 8 }[rar] * (30 + lvl * 9)) });
+export const craftItem = (b, rar, f, lvl) => makeItem(lvl, { rar, base: b, want: rar !== 'unique' && FOCUS[f] ? FOCUS[f][1].split(' ') : null });
 const RK = { normal: 0.6, magic: 0.8, rare: 1, unique: 1.4 };
 export const upCost = (it) => ({ dust: Math.round((4 + it.ilvl * 0.7) * (1 + (it.up || 0) * 0.75) * RK[it.rar]), gold: Math.round((25 + it.ilvl * 9) * (1 + (it.up || 0) * 0.6)) });
 export const sockCost = (it) => ({ dust: Math.round((20 + it.ilvl * 2) * (1 + it.so)), gold: Math.round((60 + it.ilvl * 14) * (1 + it.so)) });
@@ -90,4 +125,6 @@ export const ORB = {
   chaos: { n: 'Осколок Хаоса', c: '#ff6d4a', d: 'Заново создаёт все свойства редкого предмета', w: 4, ok: (i) => i.rar === 'rare', f: (i) => { i.mods = []; const n = R.int(4, 6); for (let k = 0; k < n; k++) rollMod(i, 0, 'rare'); nameIt(i); } },
   ascend: { n: 'Осколок Возвышения', c: '#f4f4ff', d: 'Добавляет редкому предмету новое свойство', w: 1.2, ok: (i) => i.rar === 'rare' && i.mods.length < 6, f: (i) => { rollMod(i, 0, 'rare'); } },
 };
-export const itemColor = (it) => RAR[it.rar].c;
+export const itemColor = (it) => (it.set ? SETC : RAR[it.rar].c);
+// сколько у вещи свойств двух лучших ступеней
+export const topMods = (it) => it.mods.filter((m) => tierOf(it, m)?.t <= 2).length;

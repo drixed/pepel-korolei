@@ -333,5 +333,6 @@ export const PROTO = {
   fiend: (v) => once('fi' + (v % 2), () => demonP({ c: v % 2 ? 0x6e2c20 : 0x52383a, f: 1 })),
   king: () => once('king', () => skeletonP({ weapon: 'gsword', wt: 2, ws: 1.15, glow: 0x4ab0ff, armor: true, dark: true, crown: true, fur: true, cape: 0x5a1020, eye: 0x4ac0ff, rag: 0x3a1828 })),
   broodmother: () => once('brood', () => spiderP(0, true)), overlord: () => once('over', () => demonP({ boss: true, wings: true, horn: 1.7, f: 1.25, c: 0x7e2418 })),
+  malgor: () => once('malgor', () => skeletonP({ weapon: 'gaxe', wt: 3, ws: 1.25, glow: 0xb040ff, armor: true, dark: true, crown: true, fur: true, cape: 0x24083a, eye: 0xc860ff, rag: 0x1c1026 })),
   smith: () => once('smith', () => heroProto({ kind: 'smith', body: 'leather', gloves: 'leather', boots: 'leather', weapon: 'mace', weaponT: 1 })), trader: () => once('trader', () => heroProto({ kind: 'trader', body: 'robe', bodyT: 1, helm: 'robe', boots: 'leather', gloves: 'leather', weapon: 'staff', weaponT: 1 })), elder: () => once('elder', () => heroProto({ kind: 'elder', body: 'robe', bodyT: 2, boots: 'leather', weapon: 'staff' })),
 };
